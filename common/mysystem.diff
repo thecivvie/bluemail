@@ -1,0 +1,29 @@
+// other OS locking
+ #if !defined(__MSDOS__) && !defined(__EMX__)
+   if (excl_read || excl_write)
+   {
+-#if defined(__CYGWIN__)
+-    struct flock lockinfo;
+-    lockinfo.l_type = (excl_read ? F_RDLCK : F_WRLCK);
+-    lockinfo.l_whence = SEEK_SET;
+-    lockinfo.l_start = 0;
+-    lockinfo.l_len = 0;
+-    if (fcntl(fd, F_SETLK, &lockinfo) == -1)
+-#elif defined(__MINGW32__)
++#if defined(__MINGW32__)
+     if (_locking(fd, excl_read ? LK_NBRLCK : LK_NBLCK, fsize(filename)) == -1)
+ #else
+-    if (flock(fd, (excl_read ? LOCK_SH : LOCK_EX) | LOCK_NB) == -1)
++    struct flock lockinfo;
++    lockinfo.l_type = (excl_read ? F_RDLCK : F_WRLCK);
++    lockinfo.l_whence = SEEK_SET;
++    lockinfo.l_start = 0;
++    lockinfo.l_len = 0;
++    if (fcntl(fd, F_SETLK, &lockinfo) == -1)
+ #endif
+     {
+       close(fd);
+       return NULL;
+     }
+   }
+ #endif

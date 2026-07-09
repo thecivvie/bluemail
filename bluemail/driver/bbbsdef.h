@@ -1,8 +1,6 @@
-/* $Id: bbbsdef.h,v 1.94 1999/12/19 13:19:57 Kim.Heino Exp $ */
-
 /*****************************************************************************
  *                                                                           *
- *    BBBS is Copyright 1990-1999, Kim B. Heino and Tapani T. Salmi.         *
+ *    BBBS is Copyright 1990-2007, Kim B. Heino and Tapani T. Salmi.         *
  *                                                                           *
  *    Definitions and variables for BBBS.                                    *
  *    You may use this file as long as this is totally unmodified.           *
@@ -18,13 +16,14 @@ typedef unsigned char         boolean;    /*  8 bit, true or false */
 typedef unsigned char         byte;       /*  8 bit, unsigned */
 typedef signed short          integer;    /* 16 bit, signed */
 typedef unsigned short        word;       /* 16 bit, unsigned */
-#if defined(__ALPHA__)
-typedef signed int            longint;    /* 32 bit, signed */
-typedef unsigned int          unlong;     /* 32 bit, unsigned */
-#else
-typedef signed long           longint;    /* 32 bit, signed */
-typedef unsigned long         unlong;     /* 32 bit, unsigned */
-#endif
+/* Use true fixed-width 32-bit types instead of "long", since "long" is
+ * 64 bits on modern 64-bit Unix (x86_64, aarch64, etc.), not just on
+ * Alpha, which silently doubles these fields and misaligns every BBBS
+ * on-disk struct that follows.
+ */
+#include <stdint.h>
+typedef int32_t                longint;    /* 32 bit, signed */
+typedef uint32_t               unlong;     /* 32 bit, unsigned */
 
 #define true                  1
 #define false                 0
@@ -184,7 +183,8 @@ struct userrec {                /* maindir/bbbsuser.dat */
   unlong          account;      /* 249 */
   unlong          todaydown;    /* 253 */
   unlong          userbits;     /* 257 */ /* Feel free to use this variable as you want - just note that somebody else might also use it */
-  byte            uempty[8];    /* 261 */
+  byte            pagewidth;    /* 261 */
+  byte            uempty[7];    /* 262 */
   unlong          bzlong;       /* 269 */ /* tampered check */
 };                              /* 273 */
 
@@ -308,7 +308,7 @@ struct confrec2 {
   unlong          bpc_max;          /* 164 */
 };                                  /* 168 */
 
-/* next: 3084/4300 */
+/* next: 3089/4300 */
 
 struct global_config {
   char    bbbs_name[30],                                /*   0     */
@@ -394,6 +394,8 @@ struct global_config {
           faxerror,                                     /* 416     */
           mailerror,                                    /* 301     */
           usermailerror,                                /* 411     */
+          tick_dupe_size,                               /*3084     */
+          cpslimit[4],                                  /*3085-3088*/
           gtoggles,                                     /*  below  */
           htoggles;                                     /*  below  */
 };
@@ -568,7 +570,7 @@ struct mapstruct {            /* for internal / named memory communication */
 
 #if !defined(__BBBS_NO_EXTERNS__)
 
-extern  char                  *ver;           /* "3.42 1s", etc.          */
+extern  char                  *ver;           /* "4.00 MP", etc.          */
 extern  char                  hexs[17];       /* "0123456789ABCDEF";      */
 extern  char                  *vername;       /* "BBBS/D", "BBBS/2", etc. */
 
